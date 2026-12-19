@@ -118,6 +118,16 @@ def test_message_texts():
     assert "повна" in power_message(BATTERY, IDLE, FULL)[1]
 
 
+def test_charging_stops_under_load_or_when_full():
+    """Із журналу 2026-12-19, блок 65 Вт і гра: charging=True, а в батарею 0 Вт."""
+    busy = bat(charging=True, charge=0)
+    assert classify_power(busy) == IDLE
+    title, body, warn = power_message(CHARGING, IDLE, busy)
+    assert "перестала" in title and "ноут" in body and "повна" not in body and not warn
+    title, body, warn = power_message(CHARGING, IDLE, FULL)
+    assert "перестала" in title and "повна" in body and not warn
+
+
 def test_tip_lines():
     assert "43" in power_tip(CHARGING_43W)
     assert "22" in power_tip(GAME_DRAIN) and "не встигає" in power_tip(GAME_DRAIN)

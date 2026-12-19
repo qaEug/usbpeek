@@ -50,6 +50,9 @@ TEXTS = {
     "load_dropped":     {"uk": "⚡ Навантаження спало",              "en": "⚡ Load has dropped"},
     "load_dropped_body": {"uk": "Батарея більше не віддає енергію й не заряджається",
                           "en": "The battery is no longer draining, but it isn't charging either"},
+    "charge_stopped":   {"uk": "⚡ Батарея перестала заряджатися",   "en": "⚡ Battery stopped charging"},
+    "busy_body":        {"uk": "Схоже, ноут забирає всю потужність блока",
+                         "en": "The laptop seems to be using all the charger's power"},
     "idle_body":        {"uk": "Батарея не заряджається (можливо, вже повна)",
                          "en": "The battery isn't charging (it may already be full)"},
 

@@ -99,6 +99,10 @@ def power_message(old, new, bat):
         return t("draining"), t("draining_body", w=watts(bat["discharge_mw"])), True
     if old == DRAINING:
         return t("load_dropped"), t("load_dropped_body"), False
+    if old == CHARGING:
+        # Живлення вже було. Windows каже «заряджається», а в батарею йде 0 Вт → усе забирає ноут
+        # (так було на блоці 65 Вт під грою). Прапорця нема → батарея повна або тримає рівень.
+        return t("charge_stopped"), t("busy_body" if bat["charging"] else "idle_body"), False
     return t("plugged"), t("idle_body"), False
 
 
