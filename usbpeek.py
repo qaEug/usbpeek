@@ -20,7 +20,7 @@ usbpeek / usbpeek.py
 Запуск з терміналом (у .venv):  python usbpeek.py
 Запуск без вікна:  .venv/Scripts/pythonw.exe usbpeek.py   (або ярлик від install.py)
 Зупинка: права кнопка на іконці в треї → «Вийти» (або Ctrl+C у терміналі).
-Журнал подій: usbpeek.log у цій же папці.
+Журнал подій: usbpeek.log у цій же папці (для usbpeek.exe — у %LOCALAPPDATA%/usbpeek).
 """
 
 import ctypes
@@ -40,15 +40,18 @@ import win32gui
 import winerror
 import wmi
 
+import autostart
 import usb_list
 from core import (ErrorLimiter, PowerTracker, cut_log_tail, error_key, power_message,
                   power_tip)
 from lang import t
+from paths import data_dir, permanent, resource
 from power_watch import read_battery
 
 WM_TRAY = win32con.WM_USER + 20   # наше повідомлення від іконки в треї
 TIMER_ID = 1
 ID_EXIT = 1001
+ID_AUTOSTART = 1002
 
 NIF_INFO = 0x10        # прапорець «показати сповіщення»
 NIIF_INFO = 0x01       # стандартний значок «інформація» (запасний варіант)
@@ -83,11 +86,9 @@ HUBS_EVERY = 10      # раз на стільки секунд оновлюєм�
 TRIM_EVERY = 3600    # раз на стільки секунд перевіряємо розмір журналу
 
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-ICON_PATH = os.path.join(BASE, "usbpeek.ico")
-WARN_ICON_PATH = os.path.join(BASE, t("warn_icon"))   # для сповіщень із ⚠: «йой» або «oops»
-PNG_PATH = os.path.join(BASE, "usbpeek.png")
-LOG_PATH = os.path.join(BASE, "usbpeek.log")
+ICON_PATH = resource("usbpeek.ico")
+WARN_ICON_PATH = resource(t("warn_icon"))   # для сповіщень із ⚠: «йой» або «oops»
+LOG_PATH = os.path.join(data_dir(), "usbpeek.log")
 
 # AppUserModelID — «паспорт» програми для Windows. Завдяки йому в сповіщеннях
 # буде «usbpeek» з нашою іконкою, а не «Python».
@@ -136,8 +137,9 @@ def register_app_id():
     try:
         key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\AppUserModelId\{APP_ID}")
         winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "usbpeek")
-        if os.path.exists(PNG_PATH):
-            winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, PNG_PATH)
+        png = permanent("usbpeek.png")
+        if os.path.exists(png):
+            winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, png)
         winreg.CloseKey(key)
     except OSError as e:
         log(t("log_app_id", e=e))
@@ -436,6 +438,12 @@ class App:
     def on_tray(self, hwnd, msg, wparam, lparam):
         if lparam == win32con.WM_RBUTTONUP:
             menu = win32gui.CreatePopupMenu()
+            try:
+                checked = win32con.MF_CHECKED if autostart.is_enabled() else win32con.MF_UNCHECKED
+                win32gui.AppendMenu(menu, win32con.MF_STRING | checked, ID_AUTOSTART, t("menu_autostart"))
+                win32gui.AppendMenu(menu, win32con.MF_SEPARATOR, 0, "")
+            except Exception:                            # без автозапуску меню все одно має працювати
+                log_error(traceback.format_exc(), t("err_autostart"))
             win32gui.AppendMenu(menu, win32con.MF_STRING, ID_EXIT, t("menu_exit"))
             x, y = win32gui.GetCursorPos()
             win32gui.SetForegroundWindow(self.hwnd)
@@ -452,8 +460,14 @@ class App:
         return 0
 
     def on_command(self, hwnd, msg, wparam, lparam):
-        if win32api.LOWORD(wparam) == ID_EXIT:
+        item = win32api.LOWORD(wparam)
+        if item == ID_EXIT:
             win32gui.DestroyWindow(self.hwnd)
+        elif item == ID_AUTOSTART:
+            try:
+                log(t("log_autostart_on") if autostart.toggle() else t("log_autostart_off"))
+            except Exception:
+                log_error(traceback.format_exc(), t("err_autostart"))
         return 0
 
     def on_close(self, hwnd, msg, wparam, lparam):

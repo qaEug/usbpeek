@@ -58,6 +58,7 @@ TEXTS = {
     "tip_charging":     {"uk": "⚡ у батарею {n} Вт",                "en": "⚡ charging at {n} W"},
     "tip_draining":     {"uk": "⚠ не встигає: −{n} Вт з батареї",   "en": "⚠ can't keep up: −{n} W from battery"},
     "tip_idle":         {"uk": "⚡ живлення є, батарея не заряджається", "en": "⚡ plugged in, not charging"},
+    "menu_autostart":   {"uk": "Запускати разом із Windows", "en": "Start with Windows"},
     "menu_exit":        {"uk": "Вийти",         "en": "Exit"},
 
     # --- журнал usbpeek.log ---
@@ -71,12 +72,15 @@ TEXTS = {
     "log_explorer":     {"uk": "Провідник перезапустився — повертаю іконку в трей.",
                          "en": "Explorer restarted; putting the tray icon back."},
     "log_wmi_back":     {"uk": "WMI (батарея) перепідключено.",     "en": "WMI (battery) reconnected."},
+    "log_autostart_on": {"uk": "автозапуск увімкнено",              "en": "autostart is on"},
+    "log_autostart_off": {"uk": "автозапуск вимкнено",              "en": "autostart is off"},
     "log_app_id":       {"uk": "не вдалося зареєструвати AppID: {e}", "en": "could not register the AppID: {e}"},
     "err":              {"uk": "ПОМИЛКА",                           "en": "ERROR"},
     "err_same":         {"uk": "(такі самі помилки між записами: {n})", "en": "(same errors skipped since the last entry: {n})"},
     "err_battery":      {"uk": "ПОМИЛКА читання батареї",           "en": "ERROR reading the battery"},
     "err_wmi":          {"uk": "ПОМИЛКА перепідключення WMI",       "en": "ERROR reconnecting to WMI"},
     "err_worker":       {"uk": "ПОМИЛКА у фоновому потоці ({job})", "en": "ERROR in the background thread ({job})"},
+    "err_autostart":    {"uk": "ПОМИЛКА автозапуску",               "en": "ERROR with autostart"},
     "err_start":        {"uk": "ПОМИЛКА під час запуску",           "en": "ERROR at startup"},
 
     # --- install.py ---

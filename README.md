@@ -19,6 +19,14 @@ A small Windows tray app. Plug in a USB device and see right away how fast it is
 
 ## Install
 
+1. Download `usbpeek.exe` from the [latest release](https://github.com/qaEug/usbpeek/releases/latest). Python is not needed.
+2. Put it in a folder where it can stay, and run it. An icon appears in the tray.
+3. To start it together with Windows, right-click the icon and choose **Start with Windows**.
+
+The file is not signed yet, so Windows SmartScreen or your antivirus may warn you about it. If you would rather not run it, use the source code below.
+
+### From source
+
 You need Windows 11, [Python 3](https://www.python.org/downloads/) (tested with 3.15) and [Git](https://git-scm.com/). Administrator rights are not required.
 
 Open PowerShell and run:
@@ -36,6 +44,10 @@ The last line creates shortcuts in the Start menu and the Startup folder, so usb
 If you move the folder, run `install.py` again.
 
 ## Uninstall
+
+**usbpeek.exe:** right-click the tray icon, untick **Start with Windows**, choose **Exit**, then delete the file and the `%LOCALAPPDATA%\usbpeek` folder.
+
+**From source:**
 
 1. Right-click the tray icon and choose **Exit**.
 2. In the program folder, run:
@@ -56,7 +68,7 @@ A small registry entry with the app name and icon stays behind: `HKCU\Software\C
 
 ## Privacy
 
-usbpeek sends nothing over the internet and doesn't change any USB or power settings; it only reads them. Events are written to `usbpeek.log` in the program folder. The log contains the names of your connected devices, so check it before sharing.
+usbpeek sends nothing over the internet and doesn't change any USB or power settings; it only reads them. Events are written to `usbpeek.log` in the program folder, or in `%LOCALAPPDATA%\usbpeek` if you use the .exe. The log contains the names of your connected devices, so check it before sharing.
 
 ## Oops or йой
 
@@ -71,6 +83,13 @@ The logic that doesn't depend on Windows is in `core.py`, and all the texts are 
 ```powershell
 .venv\Scripts\python -m pip install pytest
 .venv\Scripts\python -m pytest
+```
+
+To build `dist\usbpeek.exe`:
+
+```powershell
+.venv\Scripts\python -m pip install pyinstaller
+.venv\Scripts\python tools\build_exe.py
 ```
 
 ## Credits

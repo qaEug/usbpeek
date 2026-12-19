@@ -8,3 +8,7 @@ __pycache__/
 
 # Журнал роботи: містить назви підключених пристроїв
 *.log
+
+# Збірка usbpeek.exe (PyInstaller)
+build/
+dist/

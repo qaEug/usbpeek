@@ -1,8 +1,9 @@
 """
 usbpeek / install.py
-Ставить (або прибирає) ярлики usbpeek:
+Ставить (або прибирає) ярлики usbpeek, якщо запускаєш програму з вихідного коду:
 - в Автозавантаження (Startup) — щоб usbpeek стартував разом із Windows;
 - у меню Пуск — щоб можна було запустити вручну.
+Для готового usbpeek.exe цей файл не потрібен.
 
 Ярлик запускає pythonw.exe з нашого .venv — це Python БЕЗ вікна консолі.
 Нічого не потребує прав адміністратора: усе в межах твого користувача.
@@ -14,40 +15,25 @@ usbpeek / install.py
 import os
 import sys
 
-import win32com.client
-
+import autostart
 from lang import t
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-PYTHONW = os.path.join(BASE, ".venv", "Scripts", "pythonw.exe")
-SCRIPT = os.path.join(BASE, "usbpeek.py")
-ICON = os.path.join(BASE, "usbpeek.ico")
-
-shell = win32com.client.Dispatch("WScript.Shell")
-FOLDERS = {
-    t("inst_startup"): shell.SpecialFolders("Startup"),
-    t("inst_start_menu"): shell.SpecialFolders("Programs"),
-}
+FOLDERS = {t("inst_startup"): "Startup", t("inst_start_menu"): "Programs"}
 
 
 def install():
-    if not os.path.exists(PYTHONW):
-        sys.exit(t("inst_no_venv", path=PYTHONW))
+    pythonw = autostart.command()[0]
+    if not os.path.exists(pythonw):
+        sys.exit(t("inst_no_venv", path=pythonw))
     for label, folder in FOLDERS.items():
-        path = os.path.join(folder, "usbpeek.lnk")
-        lnk = shell.CreateShortCut(path)
-        lnk.TargetPath = PYTHONW
-        lnk.Arguments = f'"{SCRIPT}"'
-        lnk.WorkingDirectory = BASE
-        lnk.IconLocation = ICON
-        lnk.Description = t("inst_descr")
-        lnk.Save()
+        path = autostart.shortcut_path(folder)
+        autostart.create_shortcut(path)
         print(f"✓ {label}: {path}")
 
 
 def remove():
     for label, folder in FOLDERS.items():
-        path = os.path.join(folder, "usbpeek.lnk")
+        path = autostart.shortcut_path(folder)
         if os.path.exists(path):
             os.remove(path)
             print(t("inst_removed", label=label, path=path))
