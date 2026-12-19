@@ -23,7 +23,13 @@ A small Windows tray app. Plug in a USB device and see right away how fast it is
 2. Put it in a folder where it can stay, and run it. An icon appears in the tray.
 3. To start it together with Windows, right-click the icon and choose **Start with Windows**.
 
-The file is not signed yet, so Windows SmartScreen or your antivirus may warn you about it. If you would rather not run it, use the source code below.
+**"Windows protected your PC"?** The file is not signed yet, so SmartScreen doesn't recognize it. First check that your download is the original file. In PowerShell, run:
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\usbpeek.exe"
+```
+
+The result must match the SHA-256 on the release page. If it does, choose **More info** → **Run anyway**. If it doesn't, delete the file. Don't turn off your antivirus for usbpeek: if you have doubts, use the source code below.
 
 ### From source
 
