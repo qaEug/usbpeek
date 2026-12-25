@@ -8,6 +8,7 @@ usbpeek / usbpeek.py
 - підключив USB-пристрій → сповіщення зі швидкістю лінку (і ⚠, якщо щось гальмує);
 - підключив/відʼєднав зарядку → сповіщення з потужністю;
 - живлення є, а батарея віддає енергію → ⚠ «зарядка не встигає»;
+- колір значка в треї показує стан: спокій, підключено, заряджається, увага;
 - навів мишу на іконку → підказка зі списком підключеного;
 - права кнопка на іконці → «Вийти».
 
@@ -43,7 +44,7 @@ import wmi
 import autostart
 import usb_list
 from core import (ErrorLimiter, PowerTracker, cut_log_tail, error_key, power_message,
-                  power_tip)
+                  power_tip, tray_icon)
 from lang import t
 from paths import data_dir, permanent, resource
 from power_watch import read_battery
@@ -155,17 +156,13 @@ def single_instance():
     return mutex
 
 
-def load_icon():
-    """Наша синьо-жовта іконка; якщо файлу нема — стандартна."""
-    if os.path.exists(ICON_PATH):
-        try:
-            return win32gui.LoadImage(
-                0, ICON_PATH, win32con.IMAGE_ICON, 0, 0,
-                win32con.LR_LOADFROMFILE | win32con.LR_DEFAULTSIZE,
-            )
-        except Exception:
-            pass
-    return win32gui.LoadIcon(0, win32con.IDI_APPLICATION)
+def load_tray_icon(name):
+    """Значок для трея саме того розміру, який показує Windows (SM_CXSMICON): так він чіткий."""
+    size = win32api.GetSystemMetrics(win32con.SM_CXSMICON)
+    try:
+        return win32gui.LoadImage(0, resource(name), win32con.IMAGE_ICON, size, size, win32con.LR_LOADFROMFILE)
+    except Exception:
+        return win32gui.LoadIcon(0, win32con.IDI_APPLICATION)   # файлу нема — стандартний значок
 
 
 def load_big_icon(path):
@@ -266,7 +263,10 @@ class App:
         win32gui.RegisterClass(wc)
         self.hwnd = win32gui.CreateWindow("usbpeek", "usbpeek", 0, 0, 0, 0, 0, 0, 0, wc.hInstance, None)
 
-        self.hicon = load_icon()
+        self.icons = {}          # файл → завантажений значок трея
+        self.plugged_at = None   # коли востаннє підключили пристрій
+        self.icon_name = None
+        self.pick_icon()
         self.big_icon = load_big_icon(ICON_PATH)   # для звичайних сповіщень
         self.warn_icon = load_big_icon(WARN_ICON_PATH)   # для сповіщень із ⚠
         self.add_icon()
@@ -292,6 +292,24 @@ class App:
             (self.hwnd, 0, win32gui.NIF_ICON | win32gui.NIF_MESSAGE | win32gui.NIF_TIP,
              WM_TRAY, self.hicon, "usbpeek"),
         )
+
+    def pick_icon(self):
+        """Вибирає значок за станом. Повертає True, якщо він змінився."""
+        slow = any(d["warn"] for d in self.devices.values())
+        name = tray_icon(self.tracker.state, slow, self.plugged_at, time.time())
+        if name == self.icon_name:
+            return False
+        if name not in self.icons:
+            self.icons[name] = load_tray_icon(name)
+        self.icon_name, self.hicon = name, self.icons[name]
+        return True
+
+    def update_icon(self):
+        if self.pick_icon():
+            win32gui.Shell_NotifyIcon(
+                win32gui.NIM_MODIFY,
+                (self.hwnd, 0, win32gui.NIF_ICON, WM_TRAY, self.hicon),
+            )
 
     def toast(self, title, msg, warn=False):
         nid = NOTIFYICONDATAW()
@@ -397,6 +415,7 @@ class App:
                 self.toast(*power_message(old, new, bat))
 
         self.update_tip()
+        self.update_icon()
 
     def drain_results(self):
         """Забираємо готове від фонового потоку (вони приходять із черги, не з іншого потоку напряму)."""
@@ -425,6 +444,7 @@ class App:
             self.quiet.discard(key)
             log(t("log_at_start", name=d["name"], speed=short_speed(d["speed_text"])))
             return
+        self.plugged_at = time.time()
         where = "Type-C" if d["type_c"] else t("usb_port")
         lines = [d["speed_text"]]
         if d["warn"]:                                    # важливе — вище: Windows обрізає текст знизу

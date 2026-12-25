@@ -1,4 +1,4 @@
-# usbpeek
+<h1><img src="docs/header-uk.png" alt="usbpeek"></h1>
 
 [English](README.md) · **Українська**
 
@@ -15,6 +15,7 @@
 - **Живлення ноутбука.** Скільки ват іде в батарею або з неї, коли підключаєш чи від'єднуєш зарядку.
 - **«Зарядка не встигає».** Живлення підключене, але батарея все одно розряджається, бо ноутбук споживає більше, ніж дає блок.
 - **Підказка над значком.** Наведи мишу на значок у треї, щоб побачити підключені пристрої та стан живлення.
+- **Значок показує стан.** <img src="docs/tray-calm.png" width="20" alt="Біле поле"> спокій, <img src="docs/tray-plug.png" width="20" alt="Зелене поле"> щойно підключено пристрій, <img src="docs/tray-charge.png" width="20" alt="Блакитне поле"> батарея заряджається, <img src="docs/tray-alert.png" width="20" alt="Помаранчеве поле"> повільне з'єднання або зарядка не встигає.
 - **Дві мови.** Українська, якщо твоя Windows українською, інакше англійська. Щоб вибрати самому, задай змінну середовища `USBPEEK_LANG` зі значенням `uk` або `en`.
 
 ## Як встановити
@@ -101,6 +102,8 @@ usbpeek нічого не надсилає в інтернет і не змін�
 ## Подяка
 
 Ідею підказала [CablePeek](https://github.com/diegobruegger-prog/cablepeek) для Mac, автор Diego Brügger. Код usbpeek написаний окремо.
+
+Шрифти шапки: [Kyiv Region Type](https://rentafont.com/fonts/kyiv-region-type) — Дмитро Растворцев і White Studio Design, [Fixel](https://github.com/MacPaw/Fixel) — MacPaw та AlfaBravo.
 
 ## Ліцензія
 

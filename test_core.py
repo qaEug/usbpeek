@@ -1,9 +1,11 @@
 """Перевірки чистої логіки (core.py). Запуск:  python -m pytest test_core.py"""
+from pathlib import Path
+
 import pytest
 
 import lang
 from core import (BATTERY, CHARGING, DRAINING, IDLE, ErrorLimiter, PowerTracker, classify_power,
-                  cut_log_tail, error_key, power_message, power_tip)
+                  cut_log_tail, error_key, power_message, power_tip, tray_icon)
 
 
 @pytest.fixture(autouse=True)
@@ -159,3 +161,26 @@ def test_error_key_and_log_cut():
     assert cut_log_tail(b"rtial line\nfull line 1\nfull line 2\n") == b"full line 1\nfull line 2\n"
     assert cut_log_tail("кінець\nрядок\n".encode()) == "рядок\n".encode()
     assert cut_log_tail(b"no newline") == b""
+
+
+@pytest.mark.parametrize("power, slow, plugged_at, icon", [
+    (BATTERY, False, None, "usbpeek.ico"),
+    (IDLE, False, None, "usbpeek.ico"),
+    (None, False, None, "usbpeek.ico"),          # настільний ПК без батареї
+    (CHARGING, False, None, "charge.ico"),
+    (CHARGING, False, 98, "plug.ico"),           # щойно підключили пристрій: 2 секунди тому
+    (CHARGING, False, 90, "charge.ico"),         # минуло 10 секунд: зелений уже згас
+    (BATTERY, False, 200, "usbpeek.ico"),        # годинник перевели назад: зелений не зависає
+    (DRAINING, False, 98, "alert.ico"),
+    (CHARGING, True, 98, "alert.ico"),
+])
+def test_tray_icon(power, slow, plugged_at, icon):
+    assert tray_icon(power, slow, plugged_at, now=100) == icon
+
+
+def test_every_tray_icon_is_shipped():
+    """Значок стану має лежати поруч із програмою і потрапляти в .exe."""
+    root = Path(__file__).parent
+    build = (root / "tools" / "build_exe.py").read_text(encoding="utf-8")
+    for name in ("usbpeek.ico", "plug.ico", "charge.ico", "alert.ico"):
+        assert (root / name).exists() and f'"{name}"' in build

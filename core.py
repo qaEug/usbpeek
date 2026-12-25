@@ -6,6 +6,7 @@ usbpeek / core.py
 Що тут:
 - classify_power / PowerTracker — визначають стан живлення і «зважують» його, щоб прошивка
   зі своїм запізненням не вигадувала зайвих сповіщень;
+- tray_icon — який значок показати в треї;
 - power_message / power_tip — тексти для сповіщення і підказки;
 - ErrorLimiter — щоб однакова помилка не засмічувала журнал щосекунди;
 - cut_log_tail — акуратне обрізання журналу по рядках.
@@ -77,6 +78,19 @@ class PowerTracker:
             return None
         old, self.state, self.cand = self.state, s, None
         return old, s
+
+
+PLUG_SHOW = 5.0          # скільки секунд після підключення пристрою світиться зелений значок
+
+
+def tray_icon(power, slow, plugged_at, now):
+    """Файл значка для трея. Важливіше перекриває менш важливе: увага → підключено → заряджається → спокій.
+    power — підтверджений стан живлення, slow — чи є пристрій, повільніший, ніж може бути."""
+    if slow or power == DRAINING:
+        return "alert.ico"
+    if plugged_at is not None and 0 <= now - plugged_at < PLUG_SHOW:
+        return "plug.ico"
+    return "charge.ico" if power == CHARGING else "usbpeek.ico"
 
 
 def watts(mw):

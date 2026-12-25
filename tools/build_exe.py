@@ -13,7 +13,7 @@ os.chdir(ROOT)
 
 args = ["usbpeek.py", "--name=usbpeek", "--onefile", "--windowed", "--noupx", "--clean", "--noconfirm",
         "--icon=usbpeek.ico", "--specpath=build"]
-for name in ("usbpeek.ico", "yoy.ico", "oops.ico", "usbpeek.png"):
+for name in ("usbpeek.ico", "plug.ico", "charge.ico", "alert.ico", "yoy.ico", "oops.ico", "usbpeek.png"):
     args.append(f"--add-data={os.path.join(ROOT, name)}{os.pathsep}.")
 args[args.index("--icon=usbpeek.ico")] = "--icon=" + os.path.join(ROOT, "usbpeek.ico")
 

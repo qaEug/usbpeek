@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Генератор іконок usbpeek (синьо-жовтий Type-C).
 
-Створює чотири файли у вказаній теці (за замовчуванням — поточна):
-  usbpeek.ico / usbpeek.png  — головна іконка: Type-C з легкою «усмішкою»
+Створює файли у вказаній теці (за замовчуванням — поточна):
+  usbpeek.ico / usbpeek.png  — головна іконка й спокійний стан у треї: біле поле, риска
+  plug.ico / charge.ico / alert.ico — стани в треї: підключено, заряджається, увага
   yoy.ico                    — іконка попередження «йой»: дві білі «й» + рот-«о» (Type-C на ребрі)
   oops.ico                   — те саме для англійської версії: слово «oops» одним рядком,
                                де «o», «o» і «p» зроблені з роз'ємів Type-C
@@ -11,18 +12,90 @@
 Це довідковий скрипт: на Windows cairo ставиться важко, простіше запускати в Linux/хмарному середовищі.
 Запуск:  python make_icons.py [тека_виводу]
 """
-import math, os, sys
+import io, math, os, sys
 import cairocffi as cairo
 from PIL import Image
 
-# ── Кольори (синьо-жовтий + темно-синій контур) ───────────────────────────────
+
+
+# ── Спільний стиль «Горизонт» (однаковий в usbpeek і oykey), сітка 64×64 ─────
+INK, SKY_BLUE, GOLD, PAPER = "0B1F3A", "0057B7", "FFD700", "FFFFFF"
+GREEN, SKY, ORANGE, GREY = "35C77B", "7FD0FF", "FF6A3D", "C9CED6"
+
+
+def tile(size, body, fill, marks, small_marks):
+    """body — (x, y, ширина, висота, радіус) предмета; marks — [(колір, товщина, [ламані])].
+    До 20 пікселів беремо small_marks: їхні краї лягають рівно на пікселі, тому знак не розмитий."""
+    small = size <= 20
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    c = cairo.Context(surf)
+    c.scale(size / 64, size / 64)
+    c.set_line_cap(cairo.LINE_CAP_ROUND)
+    c.set_line_join(cairo.LINE_JOIN_ROUND)
+
+    def color(value):
+        c.set_source_rgb(*(int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+
+    def box(x, y, w, h, r):
+        c.new_sub_path()
+        for cx, cy, a in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0),
+                          (x + r, y + h - r, 90), (x + r, y + r, 180)):
+            c.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
+        c.close_path()
+
+    c.save()
+    box(0, 0, 64, 64, 15)
+    c.clip()
+    for value, y in ((SKY_BLUE, 0), (GOLD, 32)):
+        color(value)
+        c.rectangle(0, y, 64, 32)
+        c.fill()
+    c.restore()
+    box(*body[small])
+    color(fill)
+    c.fill_preserve()
+    color(INK)
+    c.set_line_width(4 if small else 5)
+    c.stroke()
+    for value, width, lines in (small_marks if small else marks):
+        color(value)
+        c.set_line_width(width)
+        for points in lines:
+            c.new_path()
+            for x, y in points:
+                c.line_to(x, y)
+            if len(points) == 1:                # крапка — лінія нульової довжини з круглими кінцями
+                c.line_to(points[0][0] + .01, points[0][1])
+            c.stroke()
+    buf = io.BytesIO()
+    surf.write_to_png(buf)
+    return Image.open(buf).convert("RGBA")
+
+
+# ── usbpeek: роз'єм Type-C, поле всередині показує стан ──────────────────────
+PLUG = ((5, 16, 54, 32, 16), (6, 18, 52, 28, 14))
+STATES = {
+    "usbpeek": (PAPER, [(INK, 7, [[(21, 32), (43, 32)]])], [(INK, 8, [[(20, 32), (44, 32)]])]),
+    "plug": (GREEN, [(INK, 8, [[(20, 32)], [(32, 32)], [(44, 32)]])], [(INK, 8, [[(20, 32)], [(32, 32)], [(44, 32)]])]),
+    "charge": (SKY, [(INK, 7, [[(32, 24), (32, 40)], [(24, 32), (40, 32)]])],
+               [(INK, 8, [[(32, 28), (32, 36)], [(22, 32), (42, 32)]])]),
+    "alert": (ORANGE, [(PAPER, 7, [[(32, 23), (32, 31)], [(32, 40.5)]])],
+              [(PAPER, 8, [[(32, 25), (32, 28)]]), (PAPER, 6, [[(32, 39)]])]),
+}
+
+
+def icon_state(name, S):
+    fill, marks, small = STATES[name]
+    return tile(S, PLUG, fill, marks, small)
+
+
+# ── Кольори для «йой» та «oops» ───────────────────────────────────────────────
 BLUE   = (0x00/255, 0x57/255, 0xB7/255)
 YELLOW = (0xFF/255, 0xD7/255, 0x00/255)
 NAVY   = (0x0B/255, 0x1F/255, 0x3A/255)
 WHITE  = (1, 1, 1)
 
 # ── Параметри (одиниці — на сітці 256×256) ────────────────────────────────────
-MAIN_R, MAIN_L, MAIN_H = 170, 218, 92        # головна: радіус вигину (більше R = рівніше), довжина, товщина
 YOY_FONT, YOY_LW = 88, 6                     # «й»: розмір шрифту, товщина контуру
 YOY_EYES_DX, YOY_EYES_Y = 47, 76             # «й»: зсув від центру по X, висота центру по Y
 YOY_MOUTH = dict(cy=180, L=84, H=60, rot=90) # рот-«о»: Type-C, повернутий на 90°
@@ -61,16 +134,6 @@ def connector(ctx, k, cx, cy, L, H, R=3000, rot=0.0):
     tspan = (0.59*L-TW)/R
     arc(TW, math.pi/2-tspan/2, math.pi/2+tspan/2, NAVY)
     ctx.restore()
-
-
-def icon_main(S):
-    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, S, S); ctx = cairo.Context(surf); k = S/256
-    rrect(ctx, 4*k, 4*k, 248*k, 248*k, 52*k); ctx.clip()
-    ctx.set_source_rgb(*BLUE); ctx.rectangle(0, 0, S, S/2); ctx.fill()
-    ctx.set_source_rgb(*YELLOW); ctx.rectangle(0, S/2, S, S/2); ctx.fill()
-    ctx.reset_clip()
-    connector(ctx, k, 128, 128, MAIN_L, MAIN_H, MAIN_R)
-    return to_img(surf, S)
 
 
 def letter(ctx, text, cx, cy, fs, lw, k):
@@ -138,8 +201,9 @@ def save_ico(fn, render):
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
-    save_ico(os.path.join(out, "usbpeek.ico"), icon_main)
-    icon_main(256).save(os.path.join(out, "usbpeek.png"))
+    for name in STATES:
+        save_ico(os.path.join(out, name + ".ico"), lambda S: icon_state(name, S))
+    icon_state("usbpeek", 256).save(os.path.join(out, "usbpeek.png"))
     save_ico(os.path.join(out, "yoy.ico"), icon_yoy)
     save_ico(os.path.join(out, "oops.ico"), icon_oops)
     print("ok ->", out)

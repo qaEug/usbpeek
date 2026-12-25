@@ -1,4 +1,4 @@
-# usbpeek
+<h1><img src="docs/header-en.png" alt="usbpeek"></h1>
 
 **English** · [Українська](README.uk.md)
 
@@ -15,6 +15,7 @@ A small Windows tray app. Plug in a USB device and see right away how fast it is
 - **Laptop power.** How many watts go into or out of the battery when you connect or disconnect the charger.
 - **"Charger can't keep up".** The charger is connected, but the battery still drains because the laptop uses more power than the charger provides.
 - **Tray tooltip.** Hover over the tray icon to see connected devices and the power state.
+- **The icon shows the state.** <img src="docs/tray-calm.png" width="20" alt="White field"> nothing special, <img src="docs/tray-plug.png" width="20" alt="Green field"> a device was just plugged in, <img src="docs/tray-charge.png" width="20" alt="Light blue field"> the battery is charging, <img src="docs/tray-alert.png" width="20" alt="Orange field"> a slow link, or the charger can't keep up.
 - **Two languages.** Ukrainian if your Windows is in Ukrainian, English otherwise. To choose yourself, set the `USBPEEK_LANG` environment variable to `en` or `uk`.
 
 ## Install
@@ -101,6 +102,8 @@ To build `dist\usbpeek.exe`:
 ## Credits
 
 Inspired by [CablePeek](https://github.com/diegobruegger-prog/cablepeek) for Mac by Diego Brügger. usbpeek is written separately and shares no code with it.
+
+Header fonts: [Kyiv Region Type](https://rentafont.com/fonts/kyiv-region-type) by Dmytro Rastvortsev and White Studio Design, [Fixel](https://github.com/MacPaw/Fixel) by MacPaw and AlfaBravo.
 
 ## License
 
